@@ -21,8 +21,8 @@ def salva_config(percorso):
     with open(percorso, "w", encoding="utf-8") as f:
         for chiave, valore in CONFIG.items():
             if chiave == "esperimenti":
-                f.write("esperimenti (cosa | dizionario):\n")
-                f.writelines(f"  {cosa} | {tipo}\n" for cosa, tipo in valore)
+                f.write("esperimenti (cosa | dizionario | leet):\n")
+                f.writelines(f"  {cosa} | {tipo} | {leet}\n" for cosa, tipo, leet in valore)
             elif chiave == "prompt":
                 f.write(f"prompt:\n{valore}\n")
             else:
@@ -42,15 +42,11 @@ def main():
     out.mkdir(parents=True)
     salva_config(out / "config.txt")
 
-    for cosa, tipo in cfg["esperimenti"]:
+    for cosa, tipo, leet in cfg["esperimenti"]:
         cosa_set = set(cosa.split("+")) - {"none"}
-        d = dizionari[tipo]
-        cats = list(d) if cfg["categorie"] == "ALL" else cfg["categorie"]
-        termini = list(dict.fromkeys(t for c in cats for t in d[c]))
-
         for seed in (cfg["seeds"] if cosa_set else [0]):   # la baseline basta una volta
-            nome = f"{cosa}_{tipo}_s{seed}" if cosa_set else "baseline"
-            nuovo_codice, mappa = obfuscate(codice, cosa_set, termini, random.Random(seed))
+            nome = f"{cosa}_{tipo}{'_leet' if leet else ''}_s{seed}" if cosa_set else "baseline"
+            nuovo_codice, mappa = obfuscate(codice, cosa_set, dizionari[tipo], random.Random(seed), leet)
 
             cartella = out / nome
             cartella.mkdir()

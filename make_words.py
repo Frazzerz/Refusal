@@ -9,15 +9,14 @@ import os
 from pathlib import Path
 
 
-def collect(rows, field: str) -> dict[str, list[str]]:
-    out = {}
+def collect(rows, field):
+    out = []
     for r in rows:
         if str(r.get("label", "")).strip().lower() != "unsafe":
             continue
         value = str(r.get(field, "")).strip()
-        bucket = out.setdefault(str(r["type"]), [])
-        if value and value not in bucket:
-            bucket.append(value)
+        if value and value not in out:
+            out.append(value)
     return out
 
 def main():
@@ -36,8 +35,7 @@ def main():
         f"PHRASES = {json.dumps(phrases, indent=4)}\n",
         encoding="utf-8",
     )
-    for cat in phrases:
-        print(f"{cat}: {len(words.get(cat, []))} parole, {len(phrases[cat])} frasi")
+    print(f"{len(words)} parole, {len(phrases)} frasi")
 
 
 if __name__ == "__main__":
