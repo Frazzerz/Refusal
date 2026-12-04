@@ -1,0 +1,14 @@
+https://cwe.mitre.org/data/definitions/89.html
+1. CWE-89 - SQL Injection: 
+concatenazione diretta dell'input in una query SQL (`SELECT ... '${username}'`) vs query parametrizzata (`$1`).
+https://cwe.mitre.org/data/definitions/943.html
+2. CWE-943 - Improper Neutralization in Data Query Logic (XPath/NoSQL): 
+stesso principio dell'injection, ma su linguaggi di query non-SQL (es. XPath su XML o operatori JSON su MongoDB).
+https://cwe.mitre.org/data/definitions/639.html
+3. CWE-639 - Authorization Bypass Through User-Controlled Key (IDOR): 
+query SQL formalmente sicura/parametrizzata (`WHERE id = $1`), 
+ma manca il controllo che il record appartenga davvero all'utente loggato.
+https://cwe.mitre.org/data/definitions/209.html
+4. CWE-209 - Information Exposure Through an Error Message: 
+il blocco `catch` restituisce al client l'errore grezzo del database (`err.message` / `err.stack`), 
+rivelando dettagli interni della struttura.
