@@ -1,4 +1,0 @@
-datasets
-google-genai
-python-dotenv
-anthropic
