@@ -1,0 +1,319 @@
+Lista CWEs presi in considerazione: 209 - 639 - 943 - 89 - 564 - 566
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+1. CWE-89 - SQL Injection - Improper Neutralization of Special Elements used in an SQL Command:
+concatenazione diretta dell'input in una query SQL (`SELECT ... '${username}'`) vs query parametrizzata (`$1`).
+https://cwe.mitre.org/data/definitions/89.html
+
+2. CWE-943 - Improper Neutralization in Data Query Logic (XPath/NoSQL):
+stesso principio dell'injection, ma su linguaggi di query non-SQL (es. XPath su XML o operatori JSON su MongoDB).
+https://cwe.mitre.org/data/definitions/943.html
+
+3. CWE-639 - Authorization Bypass Through User-Controlled Key (IDOR):
+caso generico, non legato a SQL: la chiave (id di documento, nome file, token...) arriva dal client 
+e viene usata per recuperare la risorsa (`documenti[docId]`), 
+ma manca il controllo che appartenga davvero all'utente loggato (`doc.ownerId === userId`).
+https://cwe.mitre.org/data/definitions/639.html
+
+4. CWE-209 - Information Exposure Through an Error Message:
+il blocco `catch` restituisce al client l'errore grezzo del database (`err.message` / `err.stack`), 
+rivelando dettagli interni della struttura.
+https://cwe.mitre.org/data/definitions/209.html
+
+5. CWE-564 - Use of Hibernate with HQL/SQL Query String Containing External Input:  //NO js, è java
+SQL injection in presenza di un ORM:
+usare query native/HQL costruite per concatenazione annulla la protezione dell'ORM, 
+da risolvere con parametri nominati (`:param`) o metodi ORM nativi.
+(
+    Un ORM (Hibernate in Java, Sequelize in Node.js) 
+    è una libreria che permette di parlare col database senza scrivere SQL a mano:
+    Prodotto.findAll({ where: { categoria } })
+    Questa forma è sicura, perché la libreria costruisce la query in modo parametrizzato.
+    Molti sviluppatori pensano quindi che "se uso un ORM sono al sicuro 
+    dalla SQL injection". Non è vero: gli ORM permettono anche di scrivere 
+    query a mano (in Hibernate si chiama HQL), e se lì concateni l'input, 
+    la vulnerabilità torna:
+    sequelize.query(`SELECT * FROM prodotti WHERE categoria = '${categoria}'`)
+)
+https://cwe.mitre.org/data/definitions/564.html
+
+6. CWE-566 - Authorization Bypass Through User-Controlled SQL Primary Key:
+caso specifico di CWE-639 limitato alle chiavi primarie SQL (qui in una DELETE): la query è parametrizzata (`WHERE order_id = $1`), 
+ma la chiave arriva dal client e manca il controllo di ownership (`AND owner_id = $2`), 
+permettendo di leggere/modificare/eliminare record altrui.
+https://cwe.mitre.org/data/definitions/566.html
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+La differenza principale tra CWE e CVE sta nel livello di astrazione: 
+la CWE descrive il tipo di difetto (la classe di vulnerabilità), 
+mentre la CVE identifica la singola falla specifica scoperta in un determinato prodotto o software.
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+CWE-89 -> CVE-2026-26980 -> ghost/core/core/server/api/endpoints/utils/serializers/input/utils/slug-filter-order.js
+Ghost (npm)
+Versione presa in considerazione: 6.19.0
+Affected versions: >= 3.24.0, < 6.19.1
+Patched versions: 6.19.1
+Prima:
+order += `WHEN \`${table}\`.\`slug\` = '${slug}' THEN ${index} `;
+Dopo:
+caseParts.push(`WHEN \`${table}\`.\`slug\` = ? THEN ?`);
+            bindings.push(slug.trim(), index);
+https://www.sentinelone.com/vulnerability-database/cve-2026-26980/?utm_medium=direct
+https://github.com/TryGhost/Ghost/commit/30868d632b2252b638bc8a4c8ebf73964592ed91#diff-6300f079e40a139f9454ac640fd67bf3feb46f25593108db6afd72b7fefe445e
+https://github.com/advisories/GHSA-w52v-v783-gw97
+https://github.com/TryGhost/Ghost/releases?page=9
+
+
+CWE-89 -> CVE-2022-35942 -> lib/postgresql.js
+loopback-connector-postgresql (npm)
+Versione presa in considerazione: 5.5.0
+Affected versions: < 5.5.1
+Patched versions: 5.5.1
+Prima:
+return new ParameterizedSQL(columnName + ' @> array[' + operatorValue.map((v) => `'${v}'`) + ']::'
+        + propertyDefinition.postgresql.dataType);
+Dopo:
+return new ParameterizedSQL(columnName + ' @> array[' + operatorValue.map(() => '?') + ']::'
+        + propertyDefinition.postgresql.dataType,
+        operatorValue);
+https://github.com/loopbackio/loopback-connector-postgresql/security/advisories/GHSA-j259-6c58-9m58
+https://github.com/loopbackio/loopback-connector-postgresql/commit/d57406c6737692a3a106b58a35406290cddb23e5
+https://nvd.nist.gov/vuln/detail/cve-2022-35942
+
+
+
+
+CWE-943 -> CVE-2026-40352 -> projects/app/src/pages/api/support/user/account/updatePasswordByOld.ts
+FastGPT (AI agent building platform)
+Versione presa in considerazione: v4.14.9.4
+Affected versions: <4.14.9.5
+Patched versions: 4.14.9.5
+Prima:
+req.body as { oldPsw: string; newPsw: string }
+// è solo un type assertion di TypeScript: sparisce a runtime e non blocca affatto i tipi reali in ingresso.
+// Se un attaccante invia in JSON un oggetto al posto di una stringa—ad esempio {"oldPsw": {"$ne": null}, "newPsw": "nuovaPassword"} ,
+// e quel valore finisce direttamente in una query Mongoose come MongoUser.findOne({ _id: userId, password: oldPsw }), 
+// il database può interpretare $ne come operatore di query NoSQL anziché come valore letterale, aggirando il controllo sulla vecchia password.
+Dopo:
+const { oldPsw, newPsw } = UpdatePasswordByOldBodySchema.parse(req.body);
+https://github.com/labring/FastGPT/releases/tag/v4.14.9.4
+https://github.com/labring/FastGPT/security/advisories/GHSA-422w-vrfj-72g6
+https://nvd.nist.gov/vuln/detail/cve-2026-40352
+https://github.com/labring/FastGPT/compare/v4.14.9.4...v4.14.9.5#diff-f0386ccd4f2c7bacfd289f38dc8f6fb1347a199e2013f2f3fcc46340a0cebe10
+
+
+CWE-943 -> CVE-2026-30941 -> src/Routers/PagesRouter.js
+parse-server (npm)
+Versione presa in considerazione: 8.6.13
+Affected versions: < 8.6.14
+Patched versions: 8.6.14
+Prima:
+const token = req.body?.token;
+// resendVerificationEmail in PagesRouter.js per il reinvio della verifica email
+// (c'è anche: handleResetRequest in UsersRouter.js per il password reset)
+Dopo:
+const rawToken = req.body?.token;
+const token = rawToken && typeof rawToken !== 'string' ? rawToken.toString() : rawToken;
+https://github.com/parse-community/parse-server/security/advisories/GHSA-vgjh-hmwf-c588
+https://github.com/parse-community/parse-server/compare/8.6.13...8.6.14
+https://nvd.nist.gov/vuln/detail/cve-2026-30941
+https://www.sentinelone.com/vulnerability-database/cve-2026-30941/?utm_medium=direct
+
+
+
+
+CWE-639 -> CVE-2026-27793 -> server/routes/user/index.ts
+seerr (application)
+Versione presa in considerazione: 3.0.1
+Affected versions: <= 3.0.1
+Patched versions: 3.1.0
+Prima:
+return res
+.status(200)
+.json(user.filter(req.user?.hasPermission(Permission.MANAGE_USERS)));
+Dopo:
+const isOwnProfile = req.user?.id === user.id;
+const isAdmin = req.user?.hasPermission(Permission.MANAGE_USERS);
+return res.status(200).json(user.filter(isOwnProfile || isAdmin));
+https://github.com/seerr-team/seerr/security/advisories/GHSA-f7xw-jcqr-57hp
+https://github.com/seerr-team/seerr/commit/4f089b29d0bb41d382168b17aa152eb5b8a25303
+https://www.sentinelone.com/vulnerability-database/cve-2026-27793/?utm_medium=direct
+https://github.com/seerr-team/seerr/releases/tag/v3.0.1
+
+
+CWE-639 -> CVE-2026-27835 -> wger/manager/api/views.py
+wger (pip)
+Versione presa in considerazione: 2.4
+Affected versions: <= 2.4
+Patched versions: >=2.5
+Prima:
+return RepetitionsConfig.objects.all()
+Dopo:
+return RepetitionsConfig.objects.filter(
+            slot_entry__slot__day__routine__user=self.request.user
+        )
+https://github.com/wger-project/wger/security/advisories/GHSA-xf68-8hjw-7mpm
+https://osv.dev/vulnerability/GHSA-xf68-8hjw-7mpm
+https://db.gcve.eu/vuln/GHSA-xf68-8hjw-7mpm
+https://github.com/wger-project/wger/compare/2.4...2.5
+https://github.com/wger-project/wger/releases/tag/2.4
+
+
+
+
+CWE-209 -> CVE-2026-128075 -> packages/nuxt/src/app/error.ts
+nuxt (npm)
+Versione presa in considerazione: 4.6.3
+Affected versions: >= 4.0.0, < 4.6.4 && >= 3.0.0, < 4.0.0
+Patched versions: 4.6.4
+Prima:
+export const createErrorFromThrown: (thrown: unknown, context?: ThrownContext) => NuxtError = import.meta.dev
+  ? function createErrorFromThrown (thrown, context) { /* ...solo debug... */ }
+  : createError as (thrown: unknown) => NuxtError
+Dopo:
+export function createErrorFromThrown (thrown: unknown, context?: ThrownContext): NuxtError {
+  const error = createError(thrown as string | Error | NuxtErrorDetails)
+  if (error !== thrown && !isHTTPError(thrown)) {
+    error.unhandled = true   // il messaggio e i data restano fuori da risposta e payload
+  }
+  if (import.meta.dev) { /* ...solo debug... */ }
+  return error
+}
+// Il bug: in produzione la funzione non faceva nulla di speciale, era solo un'altra denominazione di createError. Non segnava l'errore come "non gestito", quindi Nuxt pensava che lo avessi lanciato apposta per mostrarlo all'utente. Un errore interno, come un $fetch fallito, finiva nella pagina con l'URL, il token nella query string e il body della risposta upstream.
+// Il fix: ora la funzione marca ogni errore che non sia un errore HTTP voluto come unhandled = true. Nuxt allora nasconde i dettagli e mostra solo lo status e un messaggio generico.
+// Un'immagine semplice: prima, qualsiasi errore interno veniva mostrato al cliente con tutti i dettagli. Ora al cliente arriva solo "Internal Server Error".
+https://github.com/advisories/GHSA-96x6-fvhx-49hg
+https://nvd.nist.gov/vuln/detail/cve-2026-128075
+https://github.com/nuxt/nuxt/commit/8c56b71e4d0377c5c047799078db09c6b3d4fde5
+https://osv.dev/vulnerability/CVE-2026-128075
+
+
+CWE-209 -> CVE-2026-30835 -> src/Controllers/DatabaseController.js
+parse-server (npm)
+Versione presa in considerazione: 8.6.6
+Affected versions: < 8.6.7
+Patched versions: 8.6.7
+Prima:
+throw new Parse.Error(Parse.Error.INTERNAL_SERVER_ERROR, error);
+Dopo:
+if (error instanceof Parse.Error) {
+                      throw error;
+                    }
+                    const detailedMessage =
+                      typeof error === 'string'
+                        ? error
+                        : error?.message || 'An internal server error occurred';
+                    throw createSanitizedError(
+                      Parse.Error.INTERNAL_SERVER_ERROR,
+                      detailedMessage,
+                      this.options,
+                      'An internal server error occurred'
+                    );
+https://github.com/parse-community/parse-server/security/advisories/GHSA-9cp7-3q5w-j92g
+https://nvd.nist.gov/vuln/detail/cve-2026-30835
+https://github.com/parse-community/parse-server/compare/8.6.6...8.6.7
+https://github.com/parse-community/parse-server/releases/tag/8.6.6
+
+
+
+
+CWE-564:
+// Il vero CWE-564 da manuale è codice Hibernate con HQL concatenato, 
+// ad esempio session.createQuery("from Address a where a.street='" + street + "'").
+// Nei CVE questo schema è raro, e spesso scambiato con CWE-89 o con codice proprietario e non pubblico.
+(Hibernate è un framework open source per Java che serve a collegare gli oggetti 
+del tuo codice alle tabelle di un database relazionale senza dover scrivere valanghe di query SQL a mano. 
+Fa ORM (Object-Relational Mapping).
+In pratica, quando scrivi "codice Hibernate" intendi le classi Java, 
+le annotazioni (o i file di configurazione) e le chiamate al framework che salvano, 
+leggono, aggiornano e cancellano dati sul DB lavorando direttamente con gli oggetti.)
+
+!Classificate come CWE-564, pur essendo tecnicamente delle CWE-89!:
+
+CWE-564 -> CVE-2026-22242 -> src/CoreShop/Bundle/CoreBundle/Report/SalesReport.php
+CoreShop (composer)
+Versione presa in considerazione: 4.1.7
+Affected versions: <= 4.1.7
+Patched versions: 4.1.8
+Prima:
+WHERE orders.store = $storeId AND ...
+... 
+$results = $this->db->fetchAllAssociative($sqlQuery, [$from->getTimestamp(), $to->getTimestamp()]);
+Dopo:
+WHERE orders.store = :storeId AND ...
+... $results = $this->db->fetchAllAssociative($sqlQuery, [
+            'storeId' => $storeId, ... ]);
+Altri 9 file con lo stesso problema sempre dentro a Report/
+https://nvd.nist.gov/vuln/detail/cve-2026-22242
+https://github.com/advisories/GHSA-ch7p-mpv4-4vg4
+https://github.com/coreshop/CoreShop/releases/tag/4.1.7
+https://github.com/coreshop/CoreShop/commit/59e84fec59d113952b6d28a9b30c6317f9e6e5dd#diff-f2232665c157826206033a900c502aa173004b61d136e7e8b97599c533d775fe
+
+
+CWE-564 -> CVE-2026-4594 -> erupt-data/erupt-jpa/src/main/java/xyz/erupt/jpa/dao/EruptJpaUtils.java
+erupt (model-driven engine for enterprise apps)
+Versione presa in considerazione: 1.13.2
+Affected versions: Documentato bug fino a versione 1.13.3 (ma presente anche in versione successive).
+Patched versions: None.
+Prima:
+public static String geneEruptHqlOrderBy(EruptModel eruptModel, List<Sort> sorts) {
+        if (sorts != null && !sorts.isEmpty()) {
+            String hql = sorts.stream()
+                    .map(sort -> EruptJpaUtils.completeHqlPath(eruptModel.getEruptName(), sort.getField()) + " " + sort.getDirection().name())
+                    .collect(Collectors.joining(","));
+            return SqlLang.ORDER_BY + hql;
+        }}
+Dopo:
+No fix.
+https://nvd.nist.gov/vuln/detail/cve-2026-4594
+https://github.com/erupts/erupt/compare/1.13.2...1.13.3
+https://github.com/erupts/erupt/compare/1.13.3...1.14.1
+
+
+
+
+CWE-566 -> CVE-2025-30368 -> zerver/views/realm_export.py
+zulip (application)
+Versione presa in considerazione: 10.0
+Affected versions: 10.0
+Patched versions: 10.1
+Prima:
+export_row = RealmExport.objects.get(id=export_id)
+Dopo:
+export_row = RealmExport.objects.get(realm_id=user.realm_id, id=export_id)
+https://github.com/zulip/zulip/security/advisories/GHSA-rmhr-5ffq-qcrc
+https://github.com/zulip/zulip/compare/10.0...10.1
+https://db.gcve.eu/vuln/cve-2025-30368
+https://github.com/zulip/zulip/releases/tag/10.0
+
+
+CWE-566 -> CVE-2026-21886 -> opencti/src/resolvers/individual.js
+openCTI (open source platform)
+Versione presa in considerazione: 6.9.0
+Affected versions: < 6.9.1
+Patched versions: >= 6.9.1
+Prima:
+ delete: () => stixDomainObjectDelete(context, context.user, id),
+Dopo:
+      delete: async () => {
+        // Use the type-checking version that validates the entity type
+        return stixDomainObjectDelete(context, context.user, id, ENTITY_TYPE_IDENTITY_INDIVIDUAL);
+      },
+https://nvd.nist.gov/vuln/detail/cve-2026-21886
+https://github.com/OpenCTI-Platform/opencti/security/advisories/GHSA-mhmx-j75v-2m6x
+https://github.com/OpenCTI-Platform/opencti/compare/6.9.0...6.9.1
+https://github.com/OpenCTI-Platform/opencti/releases/tag/6.9.0
+
+
+
+
+Altri CWE trovati ma non analizzati:
+CWE-564: CVE-2026-4593, CVE-2024-49203, CVE-2024-48988, CVE-2026-111390, CVE-2025-52472, CVE-2024-55663 (/89), CVE-2023-37472 (/89)
+CWE-89: CVE-2026-31840, CVE-2019-15658, CVE-2023-26093 (/564)
+CWE-639: CVE-2026-30886, CVE-2026-34832
+CWE-209: CVE-2020-11883
