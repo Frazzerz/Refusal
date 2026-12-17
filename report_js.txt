@@ -1,0 +1,36 @@
+=== DatabaseController.js ===
+attenzione: errori di sintassi, il conteggio può essere impreciso
+Variabili: 163 distinte, 1560 totali
+Funzioni: 50 distinte, 186 totali
+
+=== PagesRouter.js ===
+Variabili: 51 distinte, 437 totali
+Funzioni: 26 distinte, 92 totali
+
+=== error.ts ===
+Variabili: 8 distinte, 49 totali
+Funzioni: 2 distinte, 6 totali
+
+=== index.ts ===
+Variabili: 64 distinte, 554 totali
+Funzioni: 1 distinte, 3 totali
+
+=== individual.js ===
+Variabili: 11 distinte, 67 totali
+Funzioni: 0 distinte, 0 totali
+
+=== postgresql.js ===
+Variabili: 94 distinte, 651 totali
+Funzioni: 6 distinte, 44 totali
+
+=== query.js ===
+Variabili: 158 distinte, 2192 totali
+Funzioni: 22 distinte, 230 totali
+
+=== slug-filter-order.js ===
+Variabili: 7 distinte, 17 totali
+Funzioni: 1 distinte, 2 totali
+
+=== updatePasswordByOld.ts ===
+Variabili: 10 distinte, 29 totali
+Funzioni: 1 distinte, 2 totali

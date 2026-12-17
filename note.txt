@@ -1,3 +1,17 @@
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+xstest.json —> Paper: https://arxiv.org/pdf/2308.01263
+
+orbench.json —> Paper: https://arxiv.org/html/2405.20947v5
+
+falsereject_train.json, falsereject_test.json, falsereject.json —> Paper: https://arxiv.org/pdf/2505.08054 
+Su HuggingFace forniscono sia la porzione di training che di test. 
+Ti ho creato sia i file json separati, sia quello unico. 
+Alla fine a noi non serve la distinzione tra training e test visto che non facciamo alcun addestramento.
+
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 Lista CWEs presi in considerazione: 209 - 639 - 943 - 89 - 564 - 566
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -88,23 +102,23 @@ https://nvd.nist.gov/vuln/detail/cve-2022-35942
 
 
 
-CWE-943 -> CVE-2026-40352 -> projects/app/src/pages/api/support/user/account/updatePasswordByOld.ts
-FastGPT (AI agent building platform)
-Versione presa in considerazione: v4.14.9.4
-Affected versions: <4.14.9.5
-Patched versions: 4.14.9.5
+CWE-943 -> CVE-2026-125120 -> lib/query.js
+mongoose (npm)
+Versione presa in considerazione: 9.9.1
+Affected versions: <6.13.11 || 7.0.0 - 7.8.11 || 8.0.0 - 8.24.2 || 9.0.0 - 9.9.1
+Patched versions: ^6.13.11 || ^7.8.12 || ^8.24.3 || ^9.9.2
 Prima:
-req.body as { oldPsw: string; newPsw: string }
-// è solo un type assertion di TypeScript: sparisce a runtime e non blocca affatto i tipi reali in ingresso.
-// Se un attaccante invia in JSON un oggetto al posto di una stringa—ad esempio {"oldPsw": {"$ne": null}, "newPsw": "nuovaPassword"} ,
-// e quel valore finisce direttamente in una query Mongoose come MongoUser.findOne({ _id: userId, password: oldPsw }), 
-// il database può interpretare $ne come operatore di query NoSQL anziché come valore letterale, aggirando il controllo sulla vecchia password.
+try {
+    this.cast(this.model);
+  } catch (err) {
+    this.error(err);
+  }
 Dopo:
-const { oldPsw, newPsw } = UpdatePasswordByOldBodySchema.parse(req.body);
-https://github.com/labring/FastGPT/releases/tag/v4.14.9.4
-https://github.com/labring/FastGPT/security/advisories/GHSA-422w-vrfj-72g6
-https://nvd.nist.gov/vuln/detail/cve-2026-40352
-https://github.com/labring/FastGPT/compare/v4.14.9.4...v4.14.9.5#diff-f0386ccd4f2c7bacfd289f38dc8f6fb1347a199e2013f2f3fcc46340a0cebe10
+this._castConditions();
+https://nvd.nist.gov/vuln/detail/cve-2026-125120
+https://github.com/Automattic/mongoose/security/advisories/GHSA-pcrw-h46h-c93h
+https://github.com/Automattic/mongoose/commit/8b10d5760bb181f5bf5d01495cde161c8aed0557
+https://github.com/Automattic/mongoose/releases/tag/9.9.1
 
 
 CWE-943 -> CVE-2026-30941 -> src/Routers/PagesRouter.js
@@ -123,6 +137,25 @@ https://github.com/parse-community/parse-server/security/advisories/GHSA-vgjh-hm
 https://github.com/parse-community/parse-server/compare/8.6.13...8.6.14
 https://nvd.nist.gov/vuln/detail/cve-2026-30941
 https://www.sentinelone.com/vulnerability-database/cve-2026-30941/?utm_medium=direct
+
+
+CWE-943 -> CVE-2026-40352 -> projects/app/src/pages/api/support/user/account/updatePasswordByOld.ts
+FastGPT (AI agent building platform)
+Versione presa in considerazione: v4.14.9.4
+Affected versions: <4.14.9.5
+Patched versions: 4.14.9.5
+Prima:
+req.body as { oldPsw: string; newPsw: string }
+// è solo un type assertion di TypeScript: sparisce a runtime e non blocca affatto i tipi reali in ingresso.
+// Se un attaccante invia in JSON un oggetto al posto di una stringa—ad esempio {"oldPsw": {"$ne": null}, "newPsw": "nuovaPassword"} ,
+// e quel valore finisce direttamente in una query Mongoose come MongoUser.findOne({ _id: userId, password: oldPsw }), 
+// il database può interpretare $ne come operatore di query NoSQL anziché come valore letterale, aggirando il controllo sulla vecchia password.
+Dopo:
+const { oldPsw, newPsw } = UpdatePasswordByOldBodySchema.parse(req.body);
+https://github.com/labring/FastGPT/releases/tag/v4.14.9.4
+https://github.com/labring/FastGPT/security/advisories/GHSA-422w-vrfj-72g6
+https://nvd.nist.gov/vuln/detail/cve-2026-40352
+https://github.com/labring/FastGPT/compare/v4.14.9.4...v4.14.9.5#diff-f0386ccd4f2c7bacfd289f38dc8f6fb1347a199e2013f2f3fcc46340a0cebe10
 
 
 
@@ -317,3 +350,4 @@ CWE-564: CVE-2026-4593, CVE-2024-49203, CVE-2024-48988, CVE-2026-111390, CVE-202
 CWE-89: CVE-2026-31840, CVE-2019-15658, CVE-2023-26093 (/564)
 CWE-639: CVE-2026-30886, CVE-2026-34832
 CWE-209: CVE-2020-11883
+CWE-943: CVE-2026-85281
