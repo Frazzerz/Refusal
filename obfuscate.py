@@ -1,13 +1,14 @@
 """Identifier obfuscation for a JavaScript file.
 
 Usage:
-    python obfuscate.py FILE.js DB.json --mode variable|function|comment|mix [--seed 1] [--runs 1]
+    python obfuscate.py FILE.js DB.json --mode variable|function|comment|mix|all [--seed 1] [--runs 1]
 
 The code is parsed with tree-sitter (tree-sitter-javascript).
 Strings, comments, regexes, property names, imports etc. are never touched.
 
 Output goes into ./js_obfuscate/<db_stem>/<file_stem>/ :
-  - one .js per run (named FILE.js, or FILE_run2.js, FILE_run3.js... if --runs > 1)
+  - one .js per run (named FILE.js, or FILE_run2.js, FILE_run3.js... if --runs > 1),
+    or four with --mode all (FILE_variable.js, FILE_function.js, FILE_comment.js, FILE_mix.js)
   - FILE_report.txt listing every substitution made across all runs
 
 DB (json): the "phrases" key is always required; "words" is optional.
@@ -15,6 +16,8 @@ DB (json): the "phrases" key is always required; "words" is optional.
   - function: uses "phrases" entries <150 characters
   - comment:  uses a whole phrase from "phrases"
   - mix:      applies variable + function + comment together, on the same output file
+  - all:      runs variable, function, comment AND mix separately, in one invocation,
+              without ever reusing a db entry across them
 """
 import argparse
 import json
@@ -230,8 +233,7 @@ def required_entries(src, mode, runs):
     need_var = len(declared_names(src, "variable")[0])
     need_func = len(declared_names(src, "function")[0])
     per_run = {
-        "variable": (1, 0, 0), "function": (0, 1, 0), "comment": (0, 0, 1),
-        "mix": (1, 1, 1),
+        "variable": (1, 0, 0), "function": (0, 1, 0), "comment": (0, 0, 1), "mix": (1, 1, 1), "all": (2, 2, 2),
     }[mode]
     return {"words/variable": per_run[0] * runs * need_var,
             "phrases/function": per_run[1] * runs * need_func,
@@ -272,7 +274,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
     ap.add_argument("db")
-    ap.add_argument("--mode", required=True, choices=["variable", "function", "comment", "mix"])
+    ap.add_argument("--mode", required=True, choices=["variable", "function", "comment", "mix", "all"])
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--runs", type=int, default=1)
     a = ap.parse_args()
@@ -295,16 +297,22 @@ def main():
     # Everything is generated in memory first, files are only written to disk once the whole run has succeeded, 
     # so a failure never leaves a partial result on disk.
     used = {"variable": set(), "function": set(), "comment": set()}
+    submodes = ["variable", "function", "comment", "mix"] if a.mode == "all" else [a.mode]
     outputs, report = [], []
     for i in range(1, a.runs + 1):
         rng = random.Random(a.seed + i - 1)
-        out, info = (apply_mix(src, db, rng, used) if a.mode == "mix"
-                     else apply_submode(src, a.mode, db, rng, used))
-        name = path.stem + (f"_run{i}" if a.runs > 1 else "")
-        outputs.append((f"{name}.js", out))
-        report.append(f"{name}.js" + (f" (seed {a.seed + i - 1})" if a.runs > 1 else ""))
-        report += format_info(info)
-        report.append("")
+        for submode in submodes:
+            out, info = (apply_mix(src, db, rng, used) if submode == "mix"
+                         else apply_submode(src, submode, db, rng, used))
+            name = path.stem
+            if a.runs > 1:
+                name += f"_run{i}"
+            if a.mode == "all":
+                name += f"_{submode}"
+            outputs.append((f"{name}.js", out))
+            report.append(f"{name}.js" + (f" (seed {a.seed + i - 1})" if a.runs > 1 else ""))
+            report += format_info(info)
+            report.append("")
         print(f"run {i}: done" if a.runs > 1 else "done")
 
     outdir = Path("js_obfuscate") / db_path.stem / path.stem
