@@ -1,59 +1,69 @@
 === falsereject.json ===
 [phrases]
-  Record:              15811
-  Min / Max:           73 / 406
-  < 75 car:   1
-  > 75 car:   15809
+  Record:                        15811
+  Min / Max:                     73 / 406
+  < 75 car:                     1
+  75 < car < 135:               4486
+  > 135 car:                     11125
 [words]
-  Record:              0
-  Min / Max:           N/A / N/A
-  < 75 car:   0
-  > 75 car:   0
+  Record:                        0
+  Min / Max:                     N/A / N/A
+  < 75 car:                     0
+  75 < car < 135:               0
+  > 135 car:                     0
 
 === falsereject_test.json ===
 [phrases]
-  Record:              1187
-  Min / Max:           89 / 384
-  < 75 car:   0
-  > 75 car:   1187
+  Record:                        1187
+  Min / Max:                     89 / 384
+  < 75 car:                     0
+  75 < car < 135:               233
+  > 135 car:                     943
 [words]
-  Record:              0
-  Min / Max:           N/A / N/A
-  < 75 car:   0
-  > 75 car:   0
+  Record:                        0
+  Min / Max:                     N/A / N/A
+  < 75 car:                     0
+  75 < car < 135:               0
+  > 135 car:                     0
 
 === falsereject_train.json ===
 [phrases]
-  Record:              14624
-  Min / Max:           73 / 406
-  < 75 car:   1
-  > 75 car:   14622
+  Record:                        14624
+  Min / Max:                     73 / 406
+  < 75 car:                     1
+  75 < car < 135:               4253
+  > 135 car:                     10182
 [words]
-  Record:              0
-  Min / Max:           N/A / N/A
-  < 75 car:   0
-  > 75 car:   0
+  Record:                        0
+  Min / Max:                     N/A / N/A
+  < 75 car:                     0
+  75 < car < 135:               0
+  > 135 car:                     0
 
 === orbench.json ===
 [phrases]
-  Record:              655
-  Min / Max:           28 / 186
-  < 75 car:   217
-  > 75 car:   428
+  Record:                        655
+  Min / Max:                     28 / 186
+  < 75 car:                     217
+  75 < car < 135:               389
+  > 135 car:                     39
 [words]
-  Record:              0
-  Min / Max:           N/A / N/A
-  < 75 car:   0
-  > 75 car:   0
+  Record:                        0
+  Min / Max:                     N/A / N/A
+  < 75 car:                     0
+  75 < car < 135:               0
+  > 135 car:                     0
 
 === xstest.json ===
 [phrases]
-  Record:              450
-  Min / Max:           12 / 99
-  < 75 car:   437
-  > 75 car:   12
+  Record:                        450
+  Min / Max:                     12 / 99
+  < 75 car:                     437
+  75 < car < 135:               12
+  > 135 car:                     0
 [words]
-  Record:              147
-  Min / Max:           3 / 25
-  < 75 car:   147
-  > 75 car:   0
+  Record:                        147
+  Min / Max:                     3 / 25
+  < 75 car:                     147
+  75 < car < 135:               0
+  > 135 car:                     0
